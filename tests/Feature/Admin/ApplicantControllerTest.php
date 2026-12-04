@@ -13,6 +13,25 @@ class ApplicantControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_select_all_includes_matching_applicants_beyond_the_current_page(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $matchingApplicants = User::factory()->count(16)->create([
+            'role' => 'applicant',
+            'applicant_type' => 'corporate',
+        ]);
+        User::factory()->create(['role' => 'applicant', 'applicant_type' => 'individual']);
+
+        $response = $this->actingAs($admin)->get(route('admin.applicants.index', [
+            'applicant_type' => 'corporate',
+            'page' => 2,
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('selectableApplicantIds', fn ($ids): bool => $ids->sort()->values()->all() === $matchingApplicants->pluck('id')->sort()->values()->all());
+        $response->assertViewHas('applicants', fn ($applicants): bool => $applicants->count() === 1);
+    }
+
     public function test_email_action_opens_the_applicants_email_history_in_a_new_tab(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

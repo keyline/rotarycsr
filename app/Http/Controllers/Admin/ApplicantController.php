@@ -25,6 +25,7 @@ class ApplicantController extends Controller
 
         return view('admin.applicants.index', [
             'applicants' => $applicants,
+            'selectableApplicantIds' => $this->filtered($request)->pluck('id')->values(),
             'filters' => $request->only(['search', 'applicant_type', 'status', 'review_status']),
         ]);
     }
