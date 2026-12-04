@@ -18,12 +18,12 @@
         emailSubject: '',
         emailMessage: '',
         selected: [],
-        visibleIds: @js($applicants->pluck('id')->values()),
+        selectableIds: @js($selectableApplicantIds),
         allSelected() {
-            return this.visibleIds.length > 0 && this.visibleIds.every(id => this.selected.includes(id));
+            return this.selectableIds.length > 0 && this.selectableIds.every(id => this.selected.includes(id));
         },
         toggleAll(checked) {
-            this.selected = checked ? [...this.visibleIds] : [];
+            this.selected = checked ? [...this.selectableIds] : [];
         },
         confirmAward(applicant) {
             this.awardAction = applicant.action;
@@ -87,12 +87,10 @@
         <form id="selected-applicant-export" method="POST" action="{{ route('admin.applicants.export-selected') }}"
               class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#17458F]/15 bg-[#17458F]/5 px-4 py-3">
             @csrf
-            <template x-for="applicantId in selected" :key="applicantId">
-                <input type="hidden" name="applicant_ids[]" :value="applicantId">
-            </template>
+            <input type="hidden" name="applicant_ids" :value="JSON.stringify(selected)">
             <div>
                 <p class="text-sm font-semibold text-[#0b3763]"><span x-text="selected.length"></span> applicant<span x-show="selected.length !== 1">s</span> selected</p>
-                <p class="text-xs text-gray-500">Choose applicants below, then download their complete records.</p>
+                <p class="text-xs text-gray-500">Select all includes every applicant matching the filters across all pages.</p>
                 @error('applicant_ids')
                     <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
                 @enderror
@@ -116,7 +114,7 @@
                     <thead class="border-b border-gray-200 bg-gray-50">
                         <tr>
                             <th class="w-10 px-3 py-2.5 text-left">
-                                <input type="checkbox" aria-label="Select all applicants on this page"
+                                <input type="checkbox" aria-label="Select all applicants matching the filters across all pages"
                                        :checked="allSelected()" @change="toggleAll($event.target.checked)"
                                        class="rounded border-gray-300 text-[#17458F] focus:ring-[#17458F]">
                             </th>

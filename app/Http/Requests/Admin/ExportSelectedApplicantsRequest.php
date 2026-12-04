@@ -12,6 +12,15 @@ class ExportSelectedApplicantsRequest extends FormRequest
         return $this->user()?->isAdmin() === true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('applicant_ids'))) {
+            $this->merge([
+                'applicant_ids' => json_decode($this->input('applicant_ids'), true),
+            ]);
+        }
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

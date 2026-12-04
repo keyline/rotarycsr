@@ -16,6 +16,40 @@ class SelectedApplicantExportControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_admin_can_export_all_matching_applicants_across_pages_using_the_checkbox_payload(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $applicants = User::factory()->count(16)->create(['role' => 'applicant']);
+
+        $page = $this->actingAs($admin)->get(route('admin.applicants.index'));
+        $page->assertOk();
+        $response = $this->post(route('admin.applicants.export-selected'), [
+            'applicant_ids' => $page->viewData('selectableApplicantIds')->toJson(),
+            'format' => 'xlsx',
+        ]);
+
+        $response->assertOk();
+        $spreadsheet = IOFactory::load($response->baseResponse->getFile()->getPathname());
+        $rows = $spreadsheet->getActiveSheet()->toArray();
+        $nameColumn = array_search('Name', $rows[0], true);
+        $this->assertNotFalse($nameColumn);
+        $this->assertCount(17, $rows);
+        $this->assertEqualsCanonicalizing($applicants->pluck('name')->all(), array_column(array_slice($rows, 1), $nameColumn));
+        $spreadsheet->disconnectWorksheets();
+    }
+
+    public function test_export_rejects_invalid_json_selection(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $response = $this->actingAs($admin)->post(route('admin.applicants.export-selected'), [
+            'applicant_ids' => 'invalid-json',
+            'format' => 'xlsx',
+        ]);
+
+        $response->assertSessionHasErrors('applicant_ids');
+    }
+
     public function test_admin_can_export_selected_complete_records_as_a_spreadsheet(): void
     {
         Storage::fake('local');
